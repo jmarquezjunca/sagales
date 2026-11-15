@@ -39,8 +39,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;paddin
 table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 td,th{height:30px;padding:0;text-align:center;font-size:12px;font-weight:700;min-width:42px;max-width:42px;background:#fff}
 td:not(.n),th:not(.n){scroll-snap-align:start}
-th{position:sticky;top:0;z-index:2;background:var(--n);color:rgba(255,255,255,.8);height:30px;font-size:10px;letter-spacing:.3px}th.n{z-index:3}
+th{position:sticky;top:0;z-index:2;background:var(--n);color:rgba(255,255,255,.8);height:30px;font-size:10px;letter-spacing:.3px}
 td.n,th.n{position:sticky;left:0;z-index:1;min-width:112px;max-width:112px;text-align:left;padding:0 4px 0 12px;font-size:11px;line-height:1.1;font-weight:700}
+th.n{z-index:4}
 td.n div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 tr.z td{background:var(--zb)}tr td.fav{background:#FFF1C9}tr td.nx{background:#E4F6A6}tr td.fav.nx{background:#D9EE86}th.nx{background:var(--lime);color:var(--n)}
 tr td.e{color:#A5A9B0;font-weight:500}td.n.me{box-shadow:inset 5px 0 0 var(--n)}td.n.me div{font-weight:800}
@@ -68,7 +69,7 @@ nav button{flex:1;height:46px;border-radius:15px;display:flex;flex-direction:col
 const $=s=>document.querySelector(s);
 const LINES=["360","389.1","389.2","389.3","389.4"],COL={"360":"#B4491B","389":"#5A6B75","389.1":"#0B5D7A","389.2":"#2F7D32","389.3":"#8A5A00","389.4":"#9B2C5A"},MN={S:"Sant Fost",M:"Mollet"};
 const DT={"360":{L:"Laborables (excepto agosto)",S:"Sábados y laborables de agosto",F:"Domingos y festivos"},"389":{N:"Laborables (excepto julio y agosto)",JA:"Laborables de julio y agosto",LEC:"Laborables lectivos"}};
-let D,ST,HOL,FAV,line="360",dir=0,dirManual=false,day,tab=1,pos=null,acc=0,town=null,townManual=false,gpsMsg="",map=null;
+let D,ST,HOL,FAV,line="360",from="S",dirManual=false,day,tab=1,pos=null,acc=0,town=null,townManual=false,gpsMsg="",map=null;
 const pad=n=>String(n).padStart(2,"0"),fmt=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 const ymd=d=>""+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
@@ -87,25 +88,25 @@ function dayKey(l,dt){const k=ymd(dt),w=dt.getDay(),h=HOL.has(k),m=dt.getMonth()
  if(l=="389.3"||l=="389.4")return lect(dt)?"LEC":null;return(m==6||m==7)?"JA":"N"}
 const tablesFor=(l,dt)=>{const k=dayKey(l,dt);return k&&k!="NA"?D.tables.filter(t=>t.line==l&&t.day==k):[]};
 const tableFor=(l,dt,dr)=>{const a=tablesFor(l,dt);return a.find(t=>t.dir==dr)||a[0]||null};
+const tableDir=(l,dt)=>{const a=tablesFor(l,dt);return a.length>1?(a.find(t=>ends(t)[0]==from)||a[0]):(a[0]||null)};
 const visCols=(T,dt)=>T.day=="N"?T.c.filter(c=>!c.s||(c.s=="L")==lect(dt)):T.c;
 const ends=T=>{const m=T.r.map(r=>ST[r[0]][2]).filter(x=>x!="O");return[m[0],m[m.length-1]]};
 function centroid(m){const s=Object.values(ST).filter(x=>x[2]==m&&x[0]!=null);return[s.reduce((a,x)=>a+x[0],0)/s.length,s.reduce((a,x)=>a+x[1],0)/s.length]}
-function pickDir(l,dt){const a=tableFor(l,dt,0),b=tableFor(l,dt,1);if(!a||!b||a===b||!town)return dir;return ends(a)[0]==town?0:ends(b)[0]==town?1:dir}
 function nextService(l,from){for(let i=1;i<=30;i++){const x=addD(from,i);if(tableFor(l,x,0))return x}return null}
 function near(T){if(!pos)return null;let b=null;T.r.forEach((r,i)=>{const s=ST[r[0]];if(!s||s[0]==null||r[0]=="4724")return;const d=dist(pos[0],pos[1],s[0],s[1]);if(!b||d<b.d)b={i,d,c:r[0],n:r[1]}});return b}
 function header(){let h="";
- if(tab==1){const t=today(),tm=addD(t,1),k=ymd(day),T=tableFor(line,day,dir),two=tablesFor(line,day).length>1;
-  const en=d=>{const X=tableFor(line,day,d);return X?ends(X):["",""]},lb=d=>(MN[en(d)[0]]||"")+" → "+(MN[en(d)[1]]||""),dirs=[0,1].sort((x,y)=>(en(x)[0]=="S"?0:1)-(en(y)[0]=="S"?0:1));
+ if(tab==1){const t=today(),tm=addD(t,1),k=ymd(day),T=tableDir(line,day),two=tablesFor(line,day).length>1;
+  const tbs=tablesFor(line,day).slice().sort((a,b)=>(ends(a)[0]=="S"?0:1)-(ends(b)[0]=="S"?0:1)),lb=X=>(MN[ends(X)[0]]||"")+" → "+(MN[ends(X)[1]]||"");
   const cols=T?visCols(T,day):[],txt=T?DT[line=="360"?"360":"389"][T.day]+(T.day=="N"?(lect(day)?" · lectivo":" · no lectivo"):""):"";
   h=`<div class="top"><h1>Horarios</h1>${clock(T?txt:dtl(day))}</div>
   <div class="card ctl"><label class="fld"><input type="date" id="dp" value="${iso(day)}"></label><button class="btn ${k==ymd(t)?"on":""}" data-d="0">Hoy</button><button class="btn ${k==ymd(tm)?"on":""}" data-d="1">Mañana</button></div>
   <div class="seg">${LINES.map(l=>`<button class="${l==line?"on":""}" data-l="${l}">${l}</button>`).join("")}</div>`+
-  (T?`<div class="seg">${two?dirs.map(d=>`<button class="${d==T.dir?"on":""}" data-dir="${d}">${lb(d)}</button>`).join(""):`<button class="on">${en(T.dir)[0]==en(T.dir)[1]?"Circuito escolar en "+MN[en(T.dir)[0]]:lb(T.dir)}</button>`}</div>`:"")}
+  (T?`<div class="seg">${two?tbs.map(X=>`<button class="${X===T?"on":""}" data-from="${ends(X)[0]}">${lb(X)}</button>`).join(""):`<button class="on">${ends(T)[0]==ends(T)[1]?"Circuito escolar en "+MN[ends(T)[0]]:lb(T)}</button>`}</div>`:"")}
  else h=`<div class="top"><h1>Cerca de mí</h1>${clock()}</div>
   <div class="card ctl"><div class="loc">${AIM}<span>${pos?"Ubicación activa"+(acc?" · ±"+acc+" m":""):esc(gpsMsg||"Buscando tu ubicación…")}</span></div><button class="btn dk" id="gps">${pos?"Actualizar":"Reintentar"}</button></div>
   <div class="seg"><button data-tw="M" class="${town=="M"?"on":""}">Estoy en Mollet</button><button data-tw="S" class="${town=="S"?"on":""}">Estoy en Sant Fost</button></div>`;
  $("#hd").innerHTML=h}
-function renderH(){const T=tableFor(line,day,dir),m=$("#m"),k=ymd(day);
+function renderH(){const T=tableDir(line,day),m=$("#m"),k=ymd(day);
  if(!T){const n=nextService(line,day),why=dayKey(line,day)=="NA"?"Los horarios de la línea 389 son válidos desde el 7/9/2026.":k>D.finDatos?"El calendario de festivos está cargado hasta el 31/12/2027.":`La línea ${line} no circula ${line=="389.3"||line=="389.4"?"en días no lectivos ni festivos":"sábados, domingos ni festivos"}.`;
   m.innerHTML=`<div class="card msg">${why}${n&&dayKey(line,day)!="NA"?` Próximo servicio: ${lab(n)}.<br><button data-dd="${ymd(n)}">Ver ${lab(n)}</button>`:""}</div>`;return}
  const cols=visCols(T,day),b=near(T),isT=k==ymd(today());let nx=-1,bt=1e9;
@@ -117,8 +118,7 @@ function renderH(){const T=tableFor(line,day,dir),m=$("#m"),k=ymd(day);
  T.r.map((r,i)=>{const mn=ST[r[0]][3]||"",dv=mn!=pm?`<tr class="dv"><td colspan="${cols.length+1}"><span>${esc(mn.toUpperCase())}</span></td></tr>`:"";pm=mn;const f=FAV.has(r[0])?"fav":"";
   return dv+`<tr class="${i%2?"z":""}"><td class="n ${f} ${b&&b.i==i?"me":""}"><div>${esc(r[1])}${r[0]=="4724"?" (a demanda)":""}</div></td>${cols.map((c,j)=>{const v=c.t[i];return`<td class="${j==nx?"nx":""} ${v<0?"e":""} ${f}">${v<0?"—":fmt(v)}</td>`}).join("")}</tr>`}).join("")+`</table></div>`;
  m.innerHTML=h;focusCols(m)}
-function focusCols(m){if(!m.querySelector)return;const tw=m.querySelector(".tw");if(!tw)return;const c=tw.querySelector("td.nx"),me=tw.querySelector("td.n.me");
- if(c)tw.scrollLeft=Math.max(0,c.offsetLeft-112-c.offsetWidth);if(me&&(me.offsetTop+me.offsetHeight>tw.scrollTop+tw.clientHeight||me.offsetTop<tw.scrollTop+24))tw.scrollTop=Math.max(0,me.offsetTop-3*30)}
+function focusCols(m){if(!m.querySelector)return;const tw=m.querySelector(".tw");if(!tw)return;tw.scrollTop=0;const c=tw.querySelector("td.nx");if(c)tw.scrollLeft=Math.max(0,c.offsetLeft-112-c.offsetWidth)}
 function options(tw){const other=tw=="S"?"M":"S",t0=today(),best=new Map();
  for(let k=0;k<=7;k++){const dt=addD(t0,k);
   for(const l of LINES)for(const T of tablesFor(l,dt))for(const c of visCols(T,dt))for(let i=0;i<T.r.length;i++){const t=c.t[i],s=ST[T.r[i][0]];if(t<0||s[2]!=tw)continue;
@@ -143,15 +143,15 @@ function drawMap(res,nm){if(typeof L=="undefined"||!$("#mp"))return;
  for(const r of res){const s=ST[r.T.r[r.i][0]],p=[s[0],s[1]];pts.push(p);L.circleMarker(p,{radius:5,color:"#fff",weight:2,fillColor:COL[r.l]||"#555",fillOpacity:1}).addTo(map);
   L.marker(p,{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="pin" style="background:${COL[r.l]||"#555"}">${r.l} · ${r.k?fmt(r.dep):(r.dep-nm)+"'"}</div>`})}).addTo(map)}
  map.fitBounds(pts,{padding:[34,34],maxZoom:17});setTimeout(()=>map&&map.invalidateSize(),0)}
-function render(){if(map){map.remove();map=null}$("#t1").className=tab==1?"on":"";$("#t2").className=tab==2?"on":"";header();tab==1?renderH():renderN()}
+function render(){if(map){map.remove();map=null}$("#m").scrollTop=0;$("#t1").className=tab==1?"on":"";$("#t2").className=tab==2?"on":"";header();tab==1?renderH():renderN()}
 function locate(){gpsMsg="";if(!navigator.geolocation){gpsMsg="Este navegador no permite usar la ubicación.";return render()}
- navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];acc=Math.round(p.coords.accuracy||0);gpsMsg="";if(!townManual){const a=dist(pos[0],pos[1],...centroid("M")),b=dist(pos[0],pos[1],...centroid("S"));town=a<b?"M":"S"}if(!dirManual)dir=pickDir(line,day);render()},
+ navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];acc=Math.round(p.coords.accuracy||0);gpsMsg="";if(!townManual){const a=dist(pos[0],pos[1],...centroid("M")),b=dist(pos[0],pos[1],...centroid("S"));town=a<b?"M":"S"}if(!dirManual)from=town;render()},
   e=>{gpsMsg=e&&e.code==1?"Ubicación bloqueada: actívala en el navegador (candado de la barra de direcciones).":"No se pudo obtener la ubicación.";render()},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
-document.addEventListener("click",e=>{const c=e.target.closest("[data-l],[data-d],[data-dd],[data-tw],[data-dir],#gps,#t1,#t2");if(!c)return;
- if(c.dataset.l){line=c.dataset.l;dirManual=false;dir=pickDir(line,day)}else if(c.dataset.d!=null)day=addD(today(),+c.dataset.d);else if(c.dataset.dd){const s=c.dataset.dd;day=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6))}
- else if(c.dataset.tw){town=c.dataset.tw;townManual=true}else if(c.dataset.dir!=null){dir=+c.dataset.dir;dirManual=true}else if(c.id=="t1")tab=1;else if(c.id=="t2"){tab=2;if(!pos)gpsMsg=""}else if(c.id=="gps")return locate();
+document.addEventListener("click",e=>{const c=e.target.closest("[data-l],[data-d],[data-dd],[data-tw],[data-from],#gps,#t1,#t2");if(!c)return;
+ if(c.dataset.l){line=c.dataset.l}else if(c.dataset.d!=null)day=addD(today(),+c.dataset.d);else if(c.dataset.dd){const s=c.dataset.dd;day=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6))}
+ else if(c.dataset.tw){town=c.dataset.tw;townManual=true}else if(c.dataset.from){from=c.dataset.from;dirManual=true}else if(c.id=="t1")tab=1;else if(c.id=="t2"){tab=2;if(!pos)gpsMsg=""}else if(c.id=="gps")return locate();
  render()});
-document.addEventListener("change",e=>{if(e.target.id=="dp"&&e.target.value){const[y,m,d]=e.target.value.split("-");day=new Date(+y,m-1,+d);if(!dirManual)dir=pickDir(line,day);render()}});
+document.addEventListener("change",e=>{if(e.target.id=="dp"&&e.target.value){const[y,m,d]=e.target.value.split("-");day=new Date(+y,m-1,+d);render()}});
 function init(){if(!window.DATOS){$("#m").innerHTML='<div class="card msg">No se pudieron cargar los horarios (falta datos.js).</div>';return}
  D=DATOS;ST=D.stops;HOL=new Set(D.festivos);FAV=new Set(D.fav);day=today();
  if(!tablesFor(line,day).length)line=LINES.find(l=>tablesFor(l,day).length)||line;render();locate();
