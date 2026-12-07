@@ -64,7 +64,7 @@ nav button{flex:1;height:46px;border-radius:15px;display:flex;flex-direction:col
 <main id="m"></main>
 <nav><button id="t1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horarios</button><button id="t2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Cerca de mí</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="datos.js"></script>
+<script src="datos.js?v=20261207b"></script>
 <script>
 const $=s=>document.querySelector(s);
 const LINES=["360","389.1","389.2","389.3","389.4"],COL={"360":"#B4491B","389":"#5A6B75","389.1":"#0B5D7A","389.2":"#2F7D32","389.3":"#8A5A00","389.4":"#9B2C5A"},MN={S:"Sant Fost",M:"Mollet"};
@@ -159,5 +159,5 @@ function init(){if(!window.DATOS){$("#m").innerHTML='<div class="card msg">No se
 if(document.getElementById("m"))init();
 if(/debug/.test(location.search)){const d=document.createElement("div"),pr=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#ffd;color:#000;font:11px monospace;padding:2px 4px;white-space:pre-wrap";
  pr.style.cssText="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";document.body.append(d,pr);
- const u=()=>{const s=getComputedStyle(pr);d.textContent=`inner ${innerWidth}x${innerHeight} vv ${window.visualViewport?Math.round(visualViewport.height):"-"} screen ${screen.width}x${screen.height} standalone ${navigator.standalone} safe top ${s.paddingTop} bottom ${s.paddingBottom} body ${Math.round(document.body.getBoundingClientRect().height)}`};u();addEventListener("resize",u);setInterval(u,2000)}
+ const u=()=>{const s=getComputedStyle(pr);d.textContent=`inner ${innerWidth}x${innerHeight} vv ${window.visualViewport?Math.round(visualViewport.height):"-"} screen ${screen.width}x${screen.height} standalone ${navigator.standalone} safe top ${s.paddingTop} bottom ${s.paddingBottom} body ${Math.round(document.body.getBoundingClientRect().height)} | paradas amarillas: ${window.DATOS?DATOS.fav.length:"-"}`};u();addEventListener("resize",u);setInterval(u,2000)}
 </script></body></html>
